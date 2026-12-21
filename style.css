@@ -27,5 +27,6 @@
       main { width: 100vw; height: min(100vh, 66.667vw); }
     }
     @media (max-width: 600px) {
-      main { min-width: 0; min-height: 0; width: 100vw; height: 100vh; }
+      html, body { height: 100vh; height: 100dvh; }
+      main { min-width: 0; min-height: 0; width: 100vw; height: 100vh; height: 100dvh; }
     }
