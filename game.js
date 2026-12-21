@@ -501,6 +501,9 @@
       if (state === "playing" && timeLeft <= 5) ctx.globalAlpha = 0.65 + Math.sin(elapsed * 8) * 0.35;
       text(`TIME  00:${remainingSeconds}`, 46, 231, 10, timerColor, "left", 700, 0.8);
       ctx.restore();
+      const timeRatio = Math.max(0, Math.min(1, timeLeft / level.timeLimit));
+      roundedRect(46, 239, 164, 4, 2, "#293b52", null);
+      if (timeRatio > 0) roundedRect(46, 239, 164 * timeRatio, 4, 2, timerColor, null);
       drawTimingPanel();
       drawHazards();
       const progressX = 868;
