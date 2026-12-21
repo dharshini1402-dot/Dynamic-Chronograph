@@ -36,7 +36,7 @@
     let level, relays = [], tokens = [], particles = [], audio = null;
     let beatTime = 0, lastBeatIndex = 0, tutorialTime = 0, feedback = "", feedbackTime = 0;
     let completedAt = 0, menuHover = "", pointer = { x: -1, y: -1 };
-    let gameTime = 0, timeLeft = 0, gameOverReason = "";
+    let gameTime = 0, timeLeft = 0, lastCountdownSecond = 0, gameOverReason = "";
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -59,6 +59,7 @@
         progress: 0, direction: i === 0 ? 1 : -1, stable: false, falling: false
       }));
       timeLeft = level.timeLimit;
+      lastCountdownSecond = Math.ceil(timeLeft);
       gameOverReason = "";
       state = "playing";
       beatTime = 0;
@@ -212,6 +213,11 @@
       elapsed += dt;
       if (state !== "playing") return;
       timeLeft = Math.max(0, timeLeft - dt);
+      const countdownSecond = Math.ceil(timeLeft);
+      if (countdownSecond > 0 && countdownSecond <= 5 && countdownSecond < lastCountdownSecond) {
+        tone(520, 0.06, "sine", 0.025);
+      }
+      lastCountdownSecond = countdownSecond;
       if (timeLeft === 0) {
         gameOverReason = "TIME EXPIRED";
         state = "gameOver";
