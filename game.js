@@ -4,34 +4,32 @@
     const ctx = canvas.getContext("2d");
     const W = 1100, H = 720, TAU = Math.PI * 2;
     const COLORS = {
-      ink: "#071316", panel: "#102328", brass: "#c59b58", brassLight: "#f0cf83",
-      cyan: "#70e7df", cyanDim: "#2b9c9b", cream: "#e8eee8", muted: "#9bb0aa",
-      red: "#ff785f", green: "#a6efaa"
+      ink: "#0a1422", panel: "#101b2f", brass: "#f3a712", brassLight: "#ffd36f",
+      cyan: "#25b9f4", cyanDim: "#127eb2", cream: "#edf5ff", muted: "#9aabc0",
+      red: "#ff7860", green: "#27c8a0"
     };
     const LEVELS = {
       1: {
         name: "THE STARTER SHAFT", relays: [
-          { name: "INTAKE", lane: "LOWER", phase: 0.16, y: 465 },
-          { name: "GOVERNOR", lane: "UPPER", phase: 0.59, y: 270 }
+          { name: "INTAKE", phase: 0.16 },
+          { name: "GOVERNOR", phase: 0.59 }
         ],
         tolerance: 0.19, beat: 1.8, spikeEvery: 9.2, spikeLength: 1.05,
-        gustEvery: 6.7, gustLength: 1.6, drift: 0.082, tokens: [0],
-        subtitle: "Two relays · one drifting token · forgiving timing"
+        gustEvery: 6.7, gustLength: 1.6, drift: 0.082, tokens: [0]
       },
       2: {
         name: "CROSSWIND GALLERY", relays: [
-          { name: "NORTH COIL", lane: "UPPER", phase: 0.12, y: 275 },
-          { name: "SOUTH COIL", lane: "LOWER", phase: 0.49, y: 465 },
-          { name: "MAIN BREAKER", lane: "CENTER", phase: 0.82, y: 370 }
+          { name: "NORTH COIL", phase: 0.12 },
+          { name: "SOUTH COIL", phase: 0.49 },
+          { name: "MAIN BREAKER", phase: 0.82 }
         ],
         tolerance: 0.13, beat: 1.65, spikeEvery: 6.8, spikeLength: 1.5,
-        gustEvery: 4.7, gustLength: 1.75, drift: 0.17, tokens: [0, 1],
-        subtitle: "Three staggered relays · twin tokens · crosswinds"
+        gustEvery: 4.7, gustLength: 1.75, drift: 0.17, tokens: [0, 1]
       }
     };
     const layout = {
-      center: { x: 550, y: 371 }, radius: 145,
-      lanes: [{ y: 275, x1: 97, x2: 1003 }, { y: 465, x1: 97, x2: 1003 }]
+      center: { x: 550, y: 350 }, radius: 185,
+      lanes: [{ y: 456, x1: 14, x2: 340 }, { y: 456, x1: 760, x2: 1086 }]
     };
     let dpr = 1, scale = 1, offsetX = 0, offsetY = 0;
     let last = performance.now(), elapsed = 0, state = "menu", levelNo = 1;
@@ -57,7 +55,7 @@
       level = LEVELS[levelNo];
       relays = level.relays.map((r, i) => ({ ...r, index: i, synced: false, sparks: 0 }));
       tokens = level.tokens.map((relayIndex, i) => ({
-        relayIndex, lane: levelNo === 1 ? 1 : (i === 0 ? 0 : 1),
+        relayIndex, lane: i === 0 ? 0 : 1,
         progress: 0, direction: i === 0 ? 1 : -1, stable: false, falling: false
       }));
       state = "playing";
@@ -137,8 +135,12 @@
       }
     }
     function relayPosition(r) {
-      return r.index === 0 ? { x: 320, y: r.y } :
-        r.index === 1 ? { x: 780, y: r.y } : { x: 550, y: r.y };
+      const angle = relayAngle(r.index);
+      const radius = layout.radius + 9;
+      return {
+        x: layout.center.x + Math.cos(angle) * radius,
+        y: layout.center.y + Math.sin(angle) * radius
+      };
     }
     function burst(point, color, count) {
       for (let i = 0; i < count; i++) {
@@ -272,51 +274,60 @@
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
     }
     function background() {
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, "#0b1b1f"); grad.addColorStop(0.52, "#14272a"); grad.addColorStop(1, "#071215");
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, "#0b1524"); grad.addColorStop(1, "#0d1b2d");
       ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
       ctx.save();
-      ctx.globalAlpha = 0.2;
-      for (let x = -30; x < W + 50; x += 74) {
-        line(x, 0, x + 24, H, "#6a887d", 1, 0.13);
-        for (let y = 110; y < H; y += 86) {
-          ctx.beginPath(); ctx.arc(x + 24, y, 2, 0, TAU); ctx.fillStyle = COLORS.brass; ctx.fill();
-        }
+      ctx.strokeStyle = "#203149";
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.38;
+      for (let x = 110; x < W; x += 110) {
+        line(x, 0, x, 568, "#203149", 1);
+      }
+      for (const [x, y, width] of [[0, 74, 56], [208, 105, 142], [877, 162, 120],
+        [54, 326, 55], [934, 305, 82], [188, 483, 108]]) {
+        line(x, y, x + width, y, "#52677e", 1, 0.55);
       }
       ctx.restore();
-      ctx.fillStyle = "#050b0d99";
-      ctx.fillRect(0, 0, W, 82); ctx.fillRect(0, 650, W, 70);
-      line(24, 82, 1076, 82, COLORS.brass, 1, 0.45);
-      line(24, 650, 1076, 650, COLORS.brass, 1, 0.35);
-      for (const x of [30, 1070]) {
-        roundedRect(x - 9, 94, 18, 535, 6, "#0a1518", "#51635c", 2);
-        for (let y = 110; y < 625; y += 28) {
-          ctx.beginPath(); ctx.arc(x, y, 2.1, 0, TAU); ctx.fillStyle = "#77847a"; ctx.fill();
-        }
+      ctx.fillStyle = "#071b2b";
+      ctx.beginPath();
+      ctx.moveTo(0, 568);
+      for (let x = 0; x <= W; x += 20) {
+        ctx.lineTo(x, 568 + Math.sin(x * 0.018 + elapsed * 1.1) * 2.5);
       }
+      ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 20) {
+        const y = 568 + Math.sin(x * 0.018 + elapsed * 1.1) * 2.5;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = "#1590b6"; ctx.lineWidth = 2; ctx.stroke();
+      line(80, 605, 300, 605, "#28617a", 2, 0.55);
+      line(720, 624, 940, 624, "#28617a", 2, 0.55);
+      ctx.fillStyle = "#07111d99";
+      ctx.fillRect(0, 0, W, 68); ctx.fillRect(0, 650, W, 70);
+      line(30, 68, 1070, 68, "#34465d", 1, 0.55);
+      line(30, 650, 1070, 650, "#34465d", 1, 0.45);
     }
     function header() {
-      text("G1301", 42, 34, 20, COLORS.brassLight, "left", 800, 2);
-      text("DYNAMO CHRONOGRAPH", 124, 34, 17, COLORS.cream, "left", 700, 2.2);
-      text("HYDROELECTRIC TURBINE PIT  /  CONTROL DECK 04", 1070, 34, 10, COLORS.muted, "right", 600, 1.1);
+      text("G1301", 42, 27, 16, COLORS.green, "left", 800, 1.8);
+      if (state !== "menu") {
+        text("DYNAMO CHRONOGRAPH", 42, 49, 9, COLORS.muted, "left", 700, 1.3);
+        text(`LEVEL 0${levelNo}`, 1060, 34, 10, COLORS.muted, "right", 700, 1.2);
+      }
     }
-    function laneDraw(lane, label, direction) {
+    function laneDraw(lane, label) {
       const { x1, x2, y } = lane;
       ctx.save();
-      const grd = ctx.createLinearGradient(x1, y - 10, x2, y + 10);
-      grd.addColorStop(0, "#5e5540"); grd.addColorStop(0.5, "#a68a55"); grd.addColorStop(1, "#514a39");
+      const grd = ctx.createLinearGradient(x1, y - 8, x1, y + 10);
+      grd.addColorStop(0, "#34445b"); grd.addColorStop(1, "#202c3e");
       ctx.fillStyle = grd;
-      ctx.beginPath(); ctx.moveTo(x1, y - 7); ctx.lineTo(x2, y - 7); ctx.lineTo(x2 + 17, y + 13); ctx.lineTo(x1 - 17, y + 13); ctx.closePath(); ctx.fill();
-      line(x1, y - 8, x2, y - 8, COLORS.brassLight, 2, 0.8);
-      for (let x = x1 + 16; x < x2; x += 32) {
-        line(x, y - 3, x + 8, y + 6, "#302d25", 1, 0.75);
-      }
+      ctx.beginPath(); ctx.roundRect(x1, y - 8, x2 - x1, 16, 3); ctx.fill();
+      line(x1 + 5, y - 6, x2 - 5, y - 6, "#75869b", 1.5, 0.65);
+      ctx.fillStyle = "#f18423";
+      ctx.fillRect(x1, y - 8, 8, 16); ctx.fillRect(x2 - 8, y - 8, 8, 16);
       ctx.restore();
-      text(label, x1, y - 28, 9, COLORS.muted, "left", 700, 1.4);
-      text(direction, x2, y - 28, 9, COLORS.brass, "right", 700, 1.2);
-      // The unguarded outer lip is intentionally narrow.
-      ctx.fillStyle = "#ff785f30";
-      ctx.fillRect(x1 - 20, y - 14, 16, 34); ctx.fillRect(x2 + 4, y - 14, 16, 34);
+      text(label, x1 + 8, y + 27, 9, COLORS.muted, "left", 600, 0.8);
     }
     function tokenPosition(token) {
       const lane = layout.lanes[token.lane];
@@ -336,13 +347,13 @@
       ctx.fillStyle = token.stable ? COLORS.cyan : COLORS.brassLight;
       ctx.beginPath(); ctx.arc(0, 0, 12, 0, TAU); ctx.fill();
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = "#382e1e"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = "#393322"; ctx.beginPath(); ctx.arc(0, 0, 4, 0, TAU); ctx.fill();
-      ctx.fillStyle = "#fff3c7"; ctx.beginPath(); ctx.arc(-3, -4, 2, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "#0e2438"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#17334a"; ctx.beginPath(); ctx.arc(0, 0, 4, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#edf5ff"; ctx.beginPath(); ctx.arc(-3, -4, 2, 0, TAU); ctx.fill();
       ctx.restore();
       if (!token.stable && state === "playing") {
         const bx = token.direction > 0 ? 103 : 899;
-        roundedRect(bx, p.y - 7, 98, 8, 4, "#172326", "#51605b");
+        roundedRect(bx, p.y - 7, 98, 8, 4, "#0b1725", "#53667d");
         roundedRect(bx + 2, p.y - 5, 94 * (1 - token.progress), 4, 2,
           token.progress > 0.72 ? COLORS.red : COLORS.brass, null);
       }
@@ -350,33 +361,30 @@
     function drawRelay(relay) {
       const p = relayPosition(relay);
       const active = nextRelay() === relay && state === "playing";
+      const angle = relayAngle(relay.index);
       const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.5);
+      const markerColor = relay.synced ? COLORS.green :
+        (relay.index === 0 ? COLORS.cyan : COLORS.brass);
       ctx.save();
-      ctx.shadowColor = relay.synced ? COLORS.cyan : (active ? COLORS.brass : "#000");
-      ctx.shadowBlur = relay.synced ? 18 : (active ? 9 + pulse * 8 : 0);
-      ctx.fillStyle = relay.synced ? "#153b3b" : "#182628";
-      ctx.strokeStyle = relay.synced ? COLORS.cyan : (active ? COLORS.brassLight : "#736749");
-      ctx.lineWidth = active ? 2.5 : 1.5;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 37, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.shadowColor = markerColor;
+      ctx.shadowBlur = active || relay.synced ? 8 + pulse * 7 : 0;
+      ctx.beginPath();
+      ctx.arc(layout.center.x, layout.center.y, layout.radius + 9,
+        angle - 0.23, angle + 0.23);
+      ctx.strokeStyle = markerColor;
+      ctx.lineWidth = 8;
+      ctx.stroke();
       ctx.shadowBlur = 0;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, TAU);
-      ctx.strokeStyle = relay.synced ? "#68e5d7" : "#4a5a54"; ctx.lineWidth = 2; ctx.stroke();
-      for (let n = 0; n < 8; n++) {
-        const a = n * TAU / 8;
-        line(p.x + Math.cos(a) * 29, p.y + Math.sin(a) * 29,
-          p.x + Math.cos(a) * 34, p.y + Math.sin(a) * 34, COLORS.brass, 2);
-      }
-      ctx.fillStyle = relay.synced ? COLORS.cyan : COLORS.brassLight;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, TAU); ctx.fill();
-      if (!relay.synced) {
-        const a = relay.phase * TAU - Math.PI / 2;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 42, a - level.tolerance * TAU, a + level.tolerance * TAU);
-        ctx.strokeStyle = active ? "#f0cf83" : "#c59b58"; ctx.lineWidth = 4; ctx.stroke();
-      }
+      ctx.fillStyle = relay.index === 0 ? "#127eb2" : "#111d31";
+      ctx.strokeStyle = markerColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, TAU); ctx.fill(); ctx.stroke();
+      text(`R${relay.index + 1}`, p.x, p.y + 1, 10, COLORS.cream, "center", 700, 0.2);
       ctx.restore();
-      text(relay.name, p.x, p.y + 54, 10, relay.synced ? COLORS.cyan : COLORS.cream, "center", 700, 1.1);
-      text(relay.synced ? "LOCKED" : `#${relay.index + 1}  /  ${Math.round(relay.phase * 100)}%`,
-        p.x, p.y + 68, 8, relay.synced ? COLORS.cyanDim : COLORS.muted, "center", 600, 1);
+      text(relay.name, p.x, p.y + 29, 8, relay.synced ? COLORS.green : COLORS.muted, "center", 700, 0.7);
+    }
+    function relayAngle(index) {
+      return [-Math.PI / 2, Math.PI / 4, Math.PI * 3 / 4][index] ?? -Math.PI / 2;
     }
     function drawFlywheel() {
       const { x, y } = layout.center, r = layout.radius;
@@ -386,66 +394,68 @@
       const torque = spike ? Math.sin((gameTime % level.spikeEvery) / level.spikeLength * Math.PI) : 0;
       ctx.save();
       ctx.translate(x, y);
-      const glow = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.32);
-      glow.addColorStop(0, "#1c4743aa"); glow.addColorStop(1, "#0c171900");
+      const glow = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 1.3);
+      glow.addColorStop(0, "#0c594a33"); glow.addColorStop(1, "#0c172900");
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, r * 1.35, 0, TAU); ctx.fill();
-      ctx.strokeStyle = "#8c7147"; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = "#e0bb70"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r - 9, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = "#394b46"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r + 12, 0, TAU); ctx.stroke();
-      for (let n = 0; n < 24; n++) {
-        const a = n * TAU / 24;
+      ctx.fillStyle = "#101b2f";
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "#283b53"; ctx.lineWidth = 18;
+      ctx.beginPath(); ctx.arc(0, 0, r - 5, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = `rgba(39,200,160,${0.82 + pulse * 0.18})`; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, r + 20, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = "#53667d"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, r - 17, 0, TAU); ctx.stroke();
+      for (let n = 0; n < 36; n++) {
+        const a = n * TAU / 36;
         const major = n % 3 === 0;
-        line(Math.cos(a) * (r - 19), Math.sin(a) * (r - 19),
-          Math.cos(a) * (r - (major ? 34 : 27)), Math.sin(a) * (r - (major ? 34 : 27)),
-          major ? COLORS.brassLight : "#756444", major ? 2 : 1, 0.8);
+        line(Math.cos(a) * (r - 23), Math.sin(a) * (r - 23),
+          Math.cos(a) * (r - (major ? 39 : 31)), Math.sin(a) * (r - (major ? 39 : 31)),
+          "#71849a", major ? 2 : 1, 0.68);
       }
-      ctx.rotate(phase * TAU + (spike ? -torque * 2.25 : 0));
-      ctx.strokeStyle = "#1e4c4a"; ctx.lineWidth = 17;
-      for (let n = 0; n < 4; n++) {
-        ctx.rotate(TAU / 4);
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r + 26); ctx.stroke();
-        ctx.fillStyle = "#b08c54"; ctx.beginPath(); ctx.arc(0, -r + 26, 8, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "#183451"; ctx.lineWidth = 12; ctx.lineCap = "round";
+      for (let n = 0; n < 7; n++) {
+        const a = n * TAU / 7 - Math.PI / 2;
+        const endX = Math.cos(a) * (r - 42);
+        const endY = Math.sin(a) * (r - 42);
+        const bendX = Math.cos(a + 0.16) * r * 0.55;
+        const bendY = Math.sin(a + 0.16) * r * 0.55;
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(bendX, bendY, endX, endY); ctx.stroke();
       }
-      ctx.strokeStyle = "#a9f6ec"; ctx.lineWidth = 4;
-      ctx.shadowColor = COLORS.cyan; ctx.shadowBlur = 12;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r + 17); ctx.stroke();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = COLORS.brassLight; ctx.beginPath(); ctx.arc(0, 0, 19, 0, TAU); ctx.fill();
-      ctx.fillStyle = "#183437"; ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill();
-      text(`${Math.floor(phase * 100).toString().padStart(2, "0")}`, 0, 1, 7, COLORS.cyan, "center", 700, 0);
-      ctx.restore();
-      // Independent, steady master-beat marker, even during a torque reversal.
       ctx.save();
-      ctx.translate(x, y);
-      ctx.beginPath(); ctx.arc(0, 0, r + 24, -Math.PI / 2, -Math.PI / 2 + phase * TAU);
-      ctx.strokeStyle = `rgba(112,231,223,${0.3 + pulse * 0.65})`; ctx.lineWidth = 3; ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, -r - 24, 5 + pulse * 3, 0, TAU);
-      ctx.fillStyle = COLORS.cyan; ctx.shadowColor = COLORS.cyan; ctx.shadowBlur = 12; ctx.fill();
+      ctx.rotate(phase * TAU - Math.PI / 2 + (spike ? -torque * 2.25 : 0));
+      ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.shadowColor = COLORS.cyan; ctx.shadowBlur = 9;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r + 13); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.restore();
+      ctx.fillStyle = "#0c1a2a"; ctx.beginPath(); ctx.arc(0, 0, 18, 0, TAU); ctx.fill();
+      ctx.strokeStyle = COLORS.green; ctx.lineWidth = 4; ctx.stroke();
       ctx.restore();
       if (spike) {
         ctx.save(); ctx.globalAlpha = 0.3 + Math.sin(elapsed * 20) * 0.15;
         ctx.strokeStyle = COLORS.red; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(x, y, r + 31, 0, TAU); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.arc(x, y, r + 27, 0, TAU); ctx.stroke(); ctx.restore();
       }
     }
     function drawTimingPanel() {
       const relay = nextRelay();
-      roundedRect(344, 105, 412, 68, 10, "#0c1c20d9", "#6a7154");
-      text("MASTER BEAT  /  LOCK WINDOW", 550, 122, 9, COLORS.muted, "center", 700, 1.6);
-      const x0 = 378, x1 = 722, y = 151, phase = beatPhase();
-      line(x0, y, x1, y, "#53665f", 4);
+      roundedRect(344, 76, 412, 67, 10, "#0b1725e8", "#344b65");
+      text("MASTER BEAT", 550, 90, 9, COLORS.muted, "center", 700, 1.4);
+      const x0 = 378, x1 = 722, y = 113, phase = beatPhase();
+      line(x0, y, x1, y, "#53667d", 4);
       for (let i = 0; i <= 8; i++) {
         const x = x0 + (x1 - x0) * i / 8;
-        line(x, y - 5, x, y + 5, "#a18a58", 1);
+        line(x, y - 5, x, y + 5, "#71849a", 1);
       }
       if (relay) {
         const target = x0 + (x1 - x0) * relay.phase;
-        ctx.fillStyle = "#f0cf8338";
+        ctx.fillStyle = "#f3a7124a";
         ctx.fillRect(target - (x1 - x0) * level.tolerance, y - 8, (x1 - x0) * level.tolerance * 2, 16);
         ctx.beginPath(); ctx.moveTo(target, y - 13); ctx.lineTo(target - 6, y - 21); ctx.lineTo(target + 6, y - 21); ctx.closePath();
         ctx.fillStyle = COLORS.brassLight; ctx.fill();
-        text(`NEXT: ${relay.name}`, 550, 186, 10, COLORS.brassLight, "center", 700, 1);
-      } else text("ALL RELAYS STABLE", 550, 186, 10, COLORS.cyan, "center", 700, 1);
+        text(`NEXT: ${relay.name}`, 550, 133, 8, COLORS.brassLight, "center", 700, 0.8);
+      } else text("ALL RELAYS STABLE", 550, 133, 8, COLORS.green, "center", 700, 0.8);
       const mx = x0 + (x1 - x0) * phase;
       ctx.save(); ctx.shadowColor = COLORS.cyan; ctx.shadowBlur = 12;
       ctx.fillStyle = COLORS.cyan; ctx.beginPath(); ctx.arc(mx, y, 7, 0, TAU); ctx.fill(); ctx.restore();
@@ -454,54 +464,51 @@
       if (state !== "playing") return;
       const spike = gameTime % level.spikeEvery < level.spikeLength;
       const gust = gameTime % level.gustEvery < level.gustLength;
-      roundedRect(30, 102, 202, 62, 8, "#0b1b1edb", spike ? "#a75045" : "#374c47");
-      text("TORQUE SPIKE", 45, 119, 9, spike ? COLORS.red : COLORS.muted, "left", 700, 1);
-      text(spike ? "BACKSPIN ACTIVE" : `IN ${Math.max(0, level.spikeEvery - gameTime % level.spikeEvery).toFixed(1)}s`,
-        45, 143, 12, spike ? COLORS.red : COLORS.cream, "left", 700, 0.5);
-      roundedRect(868, 102, 202, 62, 8, "#0b1b1edb", gust ? "#9b7943" : "#374c47");
-      text("CROSSWIND", 884, 119, 9, gust ? COLORS.brassLight : COLORS.muted, "left", 700, 1);
-      text(gust ? "GUSTING  ·  SECURE TOKENS" :
+      roundedRect(30, 76, 202, 67, 8, "#0b1725e8", spike ? "#a75045" : "#344b65");
+      text("BACKSPIN", 45, 93, 9, spike ? COLORS.red : COLORS.muted, "left", 700, 1);
+      text(spike ? "ACTIVE" : `IN ${Math.max(0, level.spikeEvery - gameTime % level.spikeEvery).toFixed(1)}s`,
+        45, 119, 12, spike ? COLORS.red : COLORS.cream, "left", 700, 0.5);
+      roundedRect(868, 76, 202, 67, 8, "#0b1725e8", gust ? "#9b7943" : "#344b65");
+      text("WIND", 884, 93, 9, gust ? COLORS.brassLight : COLORS.muted, "left", 700, 1);
+      text(gust ? "GUST ACTIVE" :
         `IN ${Math.max(0, level.gustEvery - gameTime % level.gustEvery).toFixed(1)}s`,
-        884, 143, 12, gust ? COLORS.brassLight : COLORS.cream, "left", 700, 0.3);
+        884, 119, 12, gust ? COLORS.brassLight : COLORS.cream, "left", 700, 0.3);
     }
     function drawHud() {
-      roundedRect(30, 177, 204, 67, 8, "#0b1b1edb", "#384e49");
-      text(`LEVEL 0${levelNo}`, 46, 194, 9, COLORS.brass, "left", 700, 1.5);
-      text(level.name, 46, 215, 13, COLORS.cream, "left", 700, 0.6);
-      text(`${relays.filter(r => r.synced).length} / ${relays.length} RELAYS`, 46, 233, 9, COLORS.cyan, "left", 700, 1);
+      roundedRect(30, 154, 204, 72, 8, "#0b1725e8", "#344b65");
+      text(`LEVEL 0${levelNo}`, 46, 170, 8, COLORS.brass, "left", 700, 1.2);
+      text(level.name, 46, 188, 12, COLORS.cream, "left", 700, 0.4);
+      text(`${relays.filter(r => r.synced).length} / ${relays.length} RELAYS`, 46, 210, 8, COLORS.cyan, "left", 700, 0.8);
       drawTimingPanel();
       drawHazards();
-      const progressX = 868, progressY = 186;
-      text("RELAY CIRCUIT", progressX, progressY, 9, COLORS.muted, "left", 700, 1.2);
+      const progressX = 868;
+      text("RELAY CIRCUIT", progressX, 164, 8, COLORS.muted, "left", 700, 1);
       for (let i = 0; i < relays.length; i++) {
         const x = progressX + i * 65;
-        roundedRect(x, 202, 55, 10, 5, relays[i].synced ? COLORS.cyanDim : "#293a38", null);
-        if (relays[i].synced) roundedRect(x + 2, 204, 51, 6, 3, COLORS.cyan, null);
+        roundedRect(x, 178, 55, 10, 5, relays[i].synced ? COLORS.cyanDim : "#293b52", null);
+        if (relays[i].synced) roundedRect(x + 2, 180, 51, 6, 3, COLORS.green, null);
       }
     }
     function drawBottom() {
-      text("SPACE / CLICK  ·  NEXT RELAY", 42, 675, 10, COLORS.cream, "left", 700, 1.1);
-      text("1  2  3  ·  TARGET RELAY", 390, 675, 10, COLORS.brassLight, "center", 700, 1.1);
-      text("R  ·  RESTART", 720, 675, 10, COLORS.muted, "center", 700, 1.1);
-      text("G1301  /  EASY MODE", 1060, 675, 9, COLORS.muted, "right", 600, 1);
+      text("SPACE / CLICK: NEXT RELAY     ·     1–3: SELECT     ·     R: RESTART",
+        550, 675, 10, COLORS.muted, "center", 600, 0.8);
       if (feedbackTime > 0) {
         const alpha = Math.min(1, feedbackTime * 2);
         ctx.save(); ctx.globalAlpha = alpha;
-        roundedRect(365, 596, 370, 34, 8, "#081619e8", feedback.includes("SYNC") ? COLORS.cyan : COLORS.brass);
+        roundedRect(365, 596, 370, 34, 8, "#0b1725ed", feedback.includes("SYNC") ? COLORS.green : COLORS.brass);
         text(feedback, 550, 613, 10, feedback.includes("SYNC") ? COLORS.cyan : COLORS.brassLight, "center", 700, 1);
         ctx.restore();
       } else if (state === "playing" && levelNo === 1 && tutorialTime < 8) {
         const hint = tutorialTime < 3 ? "HINT  /  WAIT UNTIL THE CYAN BEAT MARK MEETS THE GOLD WINDOW" :
           tutorialTime < 5.5 ? "PRESS SPACE OR 1 TO LOCK THE INTAKE RELAY" :
           "GUSTS PUSH THE TOKEN  /  SYNC ITS RELAY TO SECURE IT";
-        roundedRect(323, 596, 454, 34, 8, "#081619e8", "#426966");
+        roundedRect(323, 596, 454, 34, 8, "#0b1725ed", "#344b65");
         text(hint, 550, 613, 9, COLORS.cyan, "center", 700, 0.5);
       }
     }
     function drawWorld() {
       for (const [i, lane] of layout.lanes.entries()) {
-        laneDraw(lane, i === 0 ? "UPPER CATWALK" : "LOWER CATWALK",
-          state === "playing" && gameTime % level.gustEvery < level.gustLength ? (i ? "← CROSSWIND" : "CROSSWIND →") : "UNGUARDED EDGE");
+        if (levelNo === 2 || i === 0) laneDraw(lane, "PIT LEDGE");
       }
       drawFlywheel();
       for (const relay of relays) drawRelay(relay);
@@ -515,45 +522,28 @@
       drawBottom();
     }
     function drawMenu() {
-      ctx.fillStyle = "#061114c9"; ctx.fillRect(0, 82, W, 568);
-      // Decorative chronograph dial behind the title.
-      ctx.save(); ctx.globalAlpha = 0.22; ctx.translate(550, 318);
-      ctx.strokeStyle = COLORS.brass; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, 177, 0, TAU); ctx.stroke();
-      for (let i = 0; i < 60; i++) {
-        const a = i * TAU / 60;
-        line(Math.cos(a) * 160, Math.sin(a) * 160, Math.cos(a) * (i % 5 ? 167 : 176),
-          Math.sin(a) * (i % 5 ? 167 : 176), COLORS.brass, i % 5 ? 1 : 2, 1);
-      }
-      ctx.restore();
-      text("G1301  /  FIELD INSTRUMENT", 550, 160, 11, COLORS.brassLight, "center", 700, 2.2);
-      text("DYNAMO", 550, 213, 41, COLORS.cream, "center", 800, 6);
-      text("CHRONOGRAPH", 550, 260, 25, COLORS.cyan, "center", 700, 5);
-      text("Synchronize the turbine. Keep the tokens out of the pit.", 550, 309, 13, COLORS.muted, "center", 500, 0.3);
-      text("Watch the Master Beat. Lock each relay on its gold window.", 550, 332, 12, COLORS.cream, "center", 500, 0.3);
-      roundedRect(249, 371, 602, 1, 0, "#9a8256", null);
-      drawLevelCard(1, 214, "THE STARTER SHAFT", "2 RELAYS  ·  1 TOKEN  ·  WIDE WINDOWS",
-        "GUIDED START", false);
-      drawLevelCard(2, 574, "CROSSWIND GALLERY", "3 RELAYS  ·  2 TOKENS  ·  STRONGER SPIKES",
-        "DUAL-LANE CHALLENGE", false);
-      text("SPACE or CLICK  ·  START LEVEL 1     /     PRESS 2 FOR LEVEL 2", 550, 566, 10, COLORS.muted, "center", 600, 1.1);
-      text("1 / 2 / 3  ·  LOCK A SPECIFIC RELAY     •     R  ·  RESTART", 550, 592, 9, COLORS.muted, "center", 600, 0.8);
-      text("A SHORT MECHANICAL PUZZLE  /  AUDIO IS SYNTHESIZED LOCALLY", 550, 622, 8, "#627971", "center", 600, 1);
+      ctx.fillStyle = "#0b1524a8"; ctx.fillRect(0, 68, W, 500);
+      text("DYNAMO CHRONOGRAPH", 550, 205, 31, COLORS.cream, "center", 800, 2.4);
+      text("Sync the relays. Keep every token on the catwalk.", 550, 254, 12, COLORS.muted, "center", 500, 0.2);
+      line(325, 293, 775, 293, COLORS.brass, 1, 0.55);
+      drawLevelCard(1, 214, "THE STARTER SHAFT", "2 RELAYS  ·  1 TOKEN  ·  EASY", "PLAY LEVEL 1");
+      drawLevelCard(2, 574, "CROSSWIND GALLERY", "3 RELAYS  ·  2 TOKENS  ·  CROSSWIND", "PLAY LEVEL 2");
+      text("CLICK A LEVEL  ·  OR PRESS 1 / 2", 550, 566, 10, COLORS.muted, "center", 600, 0.8);
     }
-    function drawLevelCard(number, x, title, detail, tag) {
+    function drawLevelCard(number, x, title, detail, action) {
       const y = 402, w = 312, h = 126;
       const hover = pointer.x >= x && pointer.x <= x + w && pointer.y >= y && pointer.y <= y + h;
-      roundedRect(x, y, w, h, 11, hover ? "#18373a" : "#102326", hover ? COLORS.cyan : "#66583d", 1.5);
+      roundedRect(x, y, w, h, 11, hover ? "#142944" : "#101b2f", hover ? COLORS.cyan : "#344b65", 1.5);
       text(`0${number}`, x + 20, y + 22, 10, COLORS.brass, "left", 700, 1);
       text(title, x + 20, y + 50, 14, COLORS.cream, "left", 700, 0.6);
       text(detail, x + 20, y + 74, 8, COLORS.muted, "left", 600, 0.4);
-      roundedRect(x + 20, y + 91, 135, 21, 5, hover ? "#1f6967" : "#243a38", null);
-      text(tag, x + 87, y + 102, 8, hover ? "#d4fffa" : COLORS.cyan, "center", 700, 0.7);
+      roundedRect(x + 20, y + 91, 135, 21, 5, hover ? "#174a68" : "#182b44", null);
+      text(action, x + 87, y + 102, 8, hover ? "#d4fffa" : COLORS.cyan, "center", 700, 0.7);
       text("▶", x + w - 24, y + 27, 11, hover ? COLORS.cyan : COLORS.brass, "center", 700);
     }
     function overlay(title, subtitle, button, color) {
-      ctx.fillStyle = "#03090bc9"; ctx.fillRect(0, 82, W, 568);
-      roundedRect(330, 220, 440, 265, 16, "#0d2024f5", color, 2);
+      ctx.fillStyle = "#06101ecc"; ctx.fillRect(0, 68, W, 582);
+      roundedRect(330, 220, 440, 265, 16, "#0b1725f5", color, 2);
       ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = 17;
       ctx.strokeStyle = color; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(550, 265, 23, 0, TAU); ctx.stroke();
@@ -563,9 +553,7 @@
       if (state === "levelComplete") {
         text(`${relays.length} / ${relays.length} RELAYS SYNCHRONIZED`, 550, 396, 10, COLORS.cyan, "center", 700, 1);
         text(button, 550, 442, 10, COLORS.brassLight, "center", 700, 1);
-        if (levelNo === 1) text("THE NEXT SHAFT IS READY WHEN YOU ARE", 550, 462, 8, COLORS.muted, "center", 600, 1);
       } else {
-        text(subtitle, 550, 389, 10, COLORS.muted, "center", 500, 0.4);
         text(button, 550, 442, 10, COLORS.brassLight, "center", 700, 1);
       }
     }
