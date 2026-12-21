@@ -14,7 +14,7 @@
           { name: "INTAKE", phase: 0.16 },
           { name: "GOVERNOR", phase: 0.59 }
         ],
-        tolerance: 0.19, beat: 1.8, spikeEvery: 9.2, spikeLength: 1.05,
+        timeLimit: 15, tolerance: 0.19, beat: 1.8, spikeEvery: 9.2, spikeLength: 1.05,
         gustEvery: 6.7, gustLength: 1.6, drift: 0.082, tokens: [0]
       },
       2: {
@@ -23,7 +23,7 @@
           { name: "SOUTH COIL", phase: 0.49 },
           { name: "MAIN BREAKER", phase: 0.82 }
         ],
-        tolerance: 0.13, beat: 1.65, spikeEvery: 6.8, spikeLength: 1.5,
+        timeLimit: 25, tolerance: 0.13, beat: 1.65, spikeEvery: 6.8, spikeLength: 1.5,
         gustEvery: 4.7, gustLength: 1.75, drift: 0.17, tokens: [0, 1]
       }
     };
@@ -36,7 +36,7 @@
     let level, relays = [], tokens = [], particles = [], audio = null;
     let beatTime = 0, lastBeatIndex = 0, tutorialTime = 0, feedback = "", feedbackTime = 0;
     let completedAt = 0, menuHover = "", pointer = { x: -1, y: -1 };
-    let gameTime = 0;
+    let gameTime = 0, timeLeft = 0, gameOverReason = "";
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -58,6 +58,8 @@
         relayIndex, lane: i === 0 ? 0 : 1,
         progress: 0, direction: i === 0 ? 1 : -1, stable: false, falling: false
       }));
+      timeLeft = level.timeLimit;
+      gameOverReason = "";
       state = "playing";
       beatTime = 0;
       gameTime = Math.min(level.spikeEvery, level.gustEvery) * 0.5;
@@ -209,6 +211,13 @@
     function update(dt) {
       elapsed += dt;
       if (state !== "playing") return;
+      timeLeft = Math.max(0, timeLeft - dt);
+      if (timeLeft === 0) {
+        gameOverReason = "TIME EXPIRED";
+        state = "gameOver";
+        tone(90, 0.55, "sawtooth", 0.08);
+        return;
+      }
       gameTime += dt;
       beatTime += dt;
       const beatIndex = Math.floor(beatTime / level.beat);
@@ -235,6 +244,7 @@
       for (const token of tokens) {
         if (!token.stable && token.progress >= 1) {
           token.falling = true;
+          gameOverReason = "TOKEN LOST";
           state = "gameOver";
           tone(90, 0.55, "sawtooth", 0.08);
           burst(tokenPosition(token), COLORS.red, 28);
@@ -475,10 +485,13 @@
         884, 119, 12, gust ? COLORS.brassLight : COLORS.cream, "left", 700, 0.3);
     }
     function drawHud() {
-      roundedRect(30, 154, 204, 72, 8, "#0b1725e8", "#344b65");
+      roundedRect(30, 154, 204, 92, 8, "#0b1725e8", "#344b65");
       text(`LEVEL 0${levelNo}`, 46, 170, 8, COLORS.brass, "left", 700, 1.2);
       text(level.name, 46, 188, 12, COLORS.cream, "left", 700, 0.4);
       text(`${relays.filter(r => r.synced).length} / ${relays.length} RELAYS`, 46, 210, 8, COLORS.cyan, "left", 700, 0.8);
+      const timerColor = timeLeft <= 5 ? COLORS.red : COLORS.green;
+      const remainingSeconds = Math.ceil(timeLeft).toString().padStart(2, "0");
+      text(`TIME  00:${remainingSeconds}`, 46, 231, 10, timerColor, "left", 700, 0.8);
       drawTimingPanel();
       drawHazards();
       const progressX = 868;
@@ -526,8 +539,8 @@
       text("DYNAMO CHRONOGRAPH", 550, 205, 31, COLORS.cream, "center", 800, 2.4);
       text("Sync the relays. Keep every token on the catwalk.", 550, 254, 12, COLORS.muted, "center", 500, 0.2);
       line(325, 293, 775, 293, COLORS.brass, 1, 0.55);
-      drawLevelCard(1, 214, "THE STARTER SHAFT", "2 RELAYS  ·  1 TOKEN  ·  EASY", "PLAY LEVEL 1");
-      drawLevelCard(2, 574, "CROSSWIND GALLERY", "3 RELAYS  ·  2 TOKENS  ·  CROSSWIND", "PLAY LEVEL 2");
+      drawLevelCard(1, 214, "THE STARTER SHAFT", "2 RELAYS  ·  1 TOKEN  ·  15 SEC", "PLAY LEVEL 1");
+      drawLevelCard(2, 574, "CROSSWIND GALLERY", "3 RELAYS  ·  2 TOKENS  ·  25 SEC", "PLAY LEVEL 2");
       text("CLICK A LEVEL  ·  OR PRESS 1 / 2", 550, 566, 10, COLORS.muted, "center", 600, 0.8);
     }
     function drawLevelCard(number, x, title, detail, action) {
@@ -571,7 +584,9 @@
             levelNo === 1 ? "PRESS SPACE / CLICK TO ENTER LEVEL 2" : "PRESS SPACE / CLICK TO RUN IT AGAIN",
             COLORS.cyan);
         } else if (state === "gameOver") {
-          overlay("GAME OVER", "A token slipped from the unguarded catwalk into the turbine pit.",
+          overlay(gameOverReason === "TIME EXPIRED" ? "TIME'S UP" : "GAME OVER",
+            gameOverReason === "TIME EXPIRED" ? "The countdown ended before all relays synchronized." :
+              "A token slipped from the unguarded catwalk into the turbine pit.",
             "PRESS R / CLICK / SPACE TO RETRY THIS LEVEL", COLORS.red);
         }
       }
