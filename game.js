@@ -177,7 +177,9 @@
     }
     window.addEventListener("keydown", event => {
       const key = event.key.toLowerCase();
-      if ([" ", "1", "2", "3", "r", "enter"].includes(key)) event.preventDefault();
+      const actionKeys = [" ", "1", "2", "3", "r", "enter"];
+      if (actionKeys.includes(key)) event.preventDefault();
+      if (event.repeat && actionKeys.includes(key)) return;
       if (key === " " || key === "enter") handleAction("space");
       else if (["1", "2", "3", "r"].includes(key)) handleAction(key);
     });
