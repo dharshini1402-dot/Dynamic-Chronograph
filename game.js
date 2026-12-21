@@ -56,7 +56,8 @@
       relays = level.relays.map((r, i) => ({ ...r, index: i, synced: false, sparks: 0 }));
       tokens = level.tokens.map((relayIndex, i) => ({
         relayIndex, lane: i === 0 ? 0 : 1,
-        progress: 0, direction: i === 0 ? 1 : -1, stable: false, falling: false
+        progress: 0, direction: i === 0 ? 1 : -1, stable: false,
+        falling: false, fallStartedAt: 0
       }));
       timeLeft = level.timeLimit;
       lastCountdownSecond = Math.ceil(timeLeft);
@@ -250,6 +251,7 @@
       for (const token of tokens) {
         if (!token.stable && token.progress >= 1) {
           token.falling = true;
+          token.fallStartedAt = elapsed;
           gameOverReason = "TOKEN LOST";
           state = "gameOver";
           tone(90, 0.55, "sawtooth", 0.08);
@@ -363,7 +365,8 @@
       const safeX = token.direction > 0 ? lane.x1 + 62 : lane.x2 - 62;
       const edgeX = token.direction > 0 ? lane.x1 - 7 : lane.x2 + 7;
       const x = safeX + (edgeX - safeX) * Math.min(token.progress, 1);
-      return { x, y: lane.y - 21 - (token.falling ? gameTime * 90 : 0) };
+      const fallDistance = token.falling ? Math.max(0, elapsed - token.fallStartedAt) * 180 : 0;
+      return { x, y: lane.y - 21 + fallDistance };
     }
     function drawToken(token, i) {
       const p = tokenPosition(token);
