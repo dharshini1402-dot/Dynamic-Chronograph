@@ -529,7 +529,11 @@
       text("RELAY CIRCUIT", progressX, 164, 8, COLORS.muted, "left", 700, 1);
       for (let i = 0; i < relays.length; i++) {
         const x = progressX + i * 65;
-        roundedRect(x, 178, 55, 10, 5, relays[i].synced ? COLORS.cyanDim : "#293b52", null);
+        const relay = relays[i];
+        const active = nextRelay() === relay;
+        roundedRect(x, 178, 55, 10, 5,
+          relay.synced ? COLORS.cyanDim : active ? "#174a68" : "#293b52",
+          active ? COLORS.cyan : null, active ? 1.5 : 1);
         if (relays[i].synced) roundedRect(x + 2, 180, 51, 6, 3, COLORS.green, null);
       }
     }
