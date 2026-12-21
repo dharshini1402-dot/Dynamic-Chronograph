@@ -377,13 +377,14 @@
     function drawRelay(relay) {
       const p = relayPosition(relay);
       const active = nextRelay() === relay && state === "playing";
+      const hovered = state === "playing" && Math.hypot(pointer.x - p.x, pointer.y - p.y) < 52;
       const angle = relayAngle(relay.index);
       const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.5);
       const markerColor = relay.synced ? COLORS.green :
-        (relay.index === 0 ? COLORS.cyan : COLORS.brass);
+        (hovered || relay.index === 0 ? COLORS.cyan : COLORS.brass);
       ctx.save();
       ctx.shadowColor = markerColor;
-      ctx.shadowBlur = active || relay.synced ? 8 + pulse * 7 : 0;
+      ctx.shadowBlur = active || relay.synced || hovered ? 8 + pulse * 7 : 0;
       ctx.beginPath();
       ctx.arc(layout.center.x, layout.center.y, layout.radius + 9,
         angle - 0.23, angle + 0.23);
@@ -394,7 +395,7 @@
       ctx.fillStyle = relay.index === 0 ? "#127eb2" : "#111d31";
       ctx.strokeStyle = markerColor;
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, hovered ? 19 : 16, 0, TAU); ctx.fill(); ctx.stroke();
       text(`R${relay.index + 1}`, p.x, p.y + 1, 10, COLORS.cream, "center", 700, 0.2);
       ctx.restore();
       text(relay.name, p.x, p.y + 29, 8, relay.synced ? COLORS.green : COLORS.muted, "center", 700, 0.7);
