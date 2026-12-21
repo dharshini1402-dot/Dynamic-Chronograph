@@ -344,6 +344,19 @@
       ctx.fillRect(x1, y - 8, 8, 16); ctx.fillRect(x2 - 8, y - 8, 8, 16);
       ctx.restore();
       text(label, x1 + 8, y + 27, 9, COLORS.muted, "left", 600, 0.8);
+      if (state === "playing" && gameTime % level.gustEvery < level.gustLength) {
+        const direction = x1 < layout.center.x ? -1 : 1;
+        const span = x2 - x1 - 40;
+        const offset = (elapsed * 110) % (span / 4);
+        for (let i = 0; i < 4; i++) {
+          const progress = (i * span / 4 + offset) % span;
+          const headX = direction < 0 ? x2 - 20 - progress : x1 + 20 + progress;
+          const windY = y - 43;
+          line(headX - direction * 14, windY, headX, windY, COLORS.cyan, 2, 0.75);
+          line(headX - direction * 6, windY - 5, headX, windY, COLORS.cyan, 2, 0.75);
+          line(headX - direction * 6, windY + 5, headX, windY, COLORS.cyan, 2, 0.75);
+        }
+      }
     }
     function tokenPosition(token) {
       const lane = layout.lanes[token.lane];
