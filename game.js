@@ -33,7 +33,7 @@
     };
     let dpr = 1, scale = 1, offsetX = 0, offsetY = 0;
     let last = performance.now(), elapsed = 0, state = "menu", levelNo = 1;
-    let level, relays = [], tokens = [], particles = [], audio = null;
+    let level, relays = [], tokens = [], particles = [], audio = null, muted = false;
     let beatTime = 0, lastBeatIndex = 0, tutorialTime = 0, feedback = "", feedbackTime = 0;
     let completedAt = 0, menuHover = "", pointer = { x: -1, y: -1 };
     let gameTime = 0, timeLeft = 0, lastCountdownSecond = 0, gameOverReason = "";
@@ -82,6 +82,7 @@
       if (audio && audio.state === "suspended") audio.resume();
     }
     function tone(frequency, duration = 0.12, type = "sine", volume = 0.055) {
+      if (muted) return;
       ensureAudio();
       if (!audio) return;
       const osc = audio.createOscillator(), gain = audio.createGain();
@@ -158,6 +159,13 @@
     }
 
     function handleAction(key) {
+      if (key === "m") {
+        muted = !muted;
+        feedback = `AUDIO ${muted ? "OFF" : "ON"}`;
+        feedbackTime = 1;
+        if (!muted) tone(660, 0.08, "sine", 0.04);
+        return;
+      }
       ensureAudio();
       if (key === "r") { startLevel(levelNo); return; }
       if (state === "menu") {
@@ -177,11 +185,11 @@
     }
     window.addEventListener("keydown", event => {
       const key = event.key.toLowerCase();
-      const actionKeys = [" ", "1", "2", "3", "r", "enter"];
+      const actionKeys = [" ", "1", "2", "3", "r", "m", "enter"];
       if (actionKeys.includes(key)) event.preventDefault();
       if (event.repeat && actionKeys.includes(key)) return;
       if (key === " " || key === "enter") handleAction("space");
-      else if (["1", "2", "3", "r"].includes(key)) handleAction(key);
+      else if (["1", "2", "3", "r", "m"].includes(key)) handleAction(key);
     });
 
     function canvasPoint(event) {
@@ -538,7 +546,7 @@
       }
     }
     function drawBottom() {
-      text("SPACE / CLICK: NEXT RELAY     ·     1–3: SELECT     ·     R: RESTART",
+      text(`SPACE / CLICK: NEXT     ·     1–3: RELAY     ·     R: RESTART     ·     M: SOUND ${muted ? "OFF" : "ON"}`,
         550, 675, 10, COLORS.muted, "center", 600, 0.8);
       if (feedbackTime > 0) {
         const alpha = Math.min(1, feedbackTime * 2);
@@ -576,7 +584,7 @@
       line(325, 293, 775, 293, COLORS.brass, 1, 0.55);
       drawLevelCard(1, 214, "THE STARTER SHAFT", "2 RELAYS  ·  1 TOKEN  ·  15 SEC", "PLAY LEVEL 1");
       drawLevelCard(2, 574, "CROSSWIND GALLERY", "3 RELAYS  ·  2 TOKENS  ·  25 SEC", "PLAY LEVEL 2");
-      text("CLICK A LEVEL  ·  OR PRESS 1 / 2", 550, 566, 10, COLORS.muted, "center", 600, 0.8);
+      text("CLICK A LEVEL  ·  1 / 2 SELECT  ·  M SOUND", 550, 566, 10, COLORS.muted, "center", 600, 0.8);
     }
     function drawLevelCard(number, x, title, detail, action) {
       const y = 402, w = 312, h = 126;
