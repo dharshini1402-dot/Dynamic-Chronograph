@@ -497,7 +497,10 @@
       text(`${relays.filter(r => r.synced).length} / ${relays.length} RELAYS`, 46, 210, 8, COLORS.cyan, "left", 700, 0.8);
       const timerColor = timeLeft <= 5 ? COLORS.red : COLORS.green;
       const remainingSeconds = Math.ceil(timeLeft).toString().padStart(2, "0");
+      ctx.save();
+      if (state === "playing" && timeLeft <= 5) ctx.globalAlpha = 0.65 + Math.sin(elapsed * 8) * 0.35;
       text(`TIME  00:${remainingSeconds}`, 46, 231, 10, timerColor, "left", 700, 0.8);
+      ctx.restore();
       drawTimingPanel();
       drawHazards();
       const progressX = 868;
