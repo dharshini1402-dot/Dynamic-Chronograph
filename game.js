@@ -14,7 +14,7 @@
           { name: "INTAKE", phase: 0.16 },
           { name: "GOVERNOR", phase: 0.59 }
         ],
-        timeLimit: 15, tolerance: 0.19, beat: 1.8, spikeEvery: 9.2, spikeLength: 1.05,
+        timeLimit: 10, tolerance: 0.19, beat: 1.8, spikeEvery: 9.2, spikeLength: 1.05,
         gustEvery: 6.7, gustLength: 1.6, drift: 0.082, tokens: [0]
       },
       2: {
@@ -23,7 +23,7 @@
           { name: "SOUTH COIL", phase: 0.49 },
           { name: "MAIN BREAKER", phase: 0.82 }
         ],
-        timeLimit: 25, tolerance: 0.13, beat: 1.65, spikeEvery: 6.8, spikeLength: 1.5,
+        timeLimit: 15, tolerance: 0.13, beat: 1.65, spikeEvery: 6.8, spikeLength: 1.5,
         gustEvery: 4.7, gustLength: 1.75, drift: 0.17, tokens: [0, 1]
       }
     };
@@ -617,8 +617,8 @@
       text("DYNAMO CHRONOGRAPH", 550, 205, 31, COLORS.cream, "center", 800, 2.4);
       text("Sync the relays. Keep every token on the catwalk.", 550, 254, 12, COLORS.muted, "center", 500, 0.2);
       line(325, 293, 775, 293, COLORS.brass, 1, 0.55);
-      drawLevelCard(1, 214, "THE STARTER SHAFT", "2 RELAYS  ·  1 TOKEN  ·  15 SEC", "START LEVEL 1");
-      drawLevelCard(2, 574, "CROSSWIND GALLERY", "3 RELAYS  ·  2 TOKENS  ·  25 SEC", "START LEVEL 2");
+      drawLevelCard(1, 214, "THE STARTER SHAFT", "2 RELAYS  ·  1 TOKEN  ·  10 SEC", "START LEVEL 1");
+      drawLevelCard(2, 574, "CROSSWIND GALLERY", "3 RELAYS  ·  2 TOKENS  ·  15 SEC", "START LEVEL 2");
       text("CLICK A LEVEL  ·  1 / 2 SELECT  ·  M SOUND", 550, 566, 10, COLORS.muted, "center", 600, 0.8);
     }
     function drawLevelCard(number, x, title, detail, action) {
