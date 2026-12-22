@@ -31,6 +31,8 @@
       center: { x: 550, y: 350 }, radius: 185,
       lanes: [{ y: 456, x1: 14, x2: 340 }, { y: 456, x1: 760, x2: 1086 }]
     };
+    const PAUSE_BUTTON = { x: 940, y: 658, w: 130, h: 34 };
+    const OVERLAY_BUTTON = { x: 435, y: 420, w: 230, h: 44 };
     let dpr = 1, scale = 1, offsetX = 0, offsetY = 0;
     let last = performance.now(), elapsed = 0, state = "menu", levelNo = 1;
     let level, relays = [], tokens = [], particles = [], audio = null, muted = false;
@@ -168,6 +170,15 @@
       }
       ensureAudio();
       if (key === "r") { startLevel(levelNo); return; }
+      if (key === "p") {
+        if (state === "playing") state = "paused";
+        else if (state === "paused") state = "playing";
+        return;
+      }
+      if (state === "paused") {
+        if (key === "space") state = "playing";
+        return;
+      }
       if (state === "menu") {
         if (key === "1") startLevel(1);
         else if (key === "2") startLevel(2);
@@ -185,11 +196,11 @@
     }
     window.addEventListener("keydown", event => {
       const key = event.key.toLowerCase();
-      const actionKeys = [" ", "1", "2", "3", "r", "m", "enter"];
+      const actionKeys = [" ", "1", "2", "3", "r", "m", "p", "enter"];
       if (actionKeys.includes(key)) event.preventDefault();
       if (event.repeat && actionKeys.includes(key)) return;
       if (key === " " || key === "enter") handleAction("space");
-      else if (["1", "2", "3", "r", "m"].includes(key)) handleAction(key);
+      else if (["1", "2", "3", "r", "m", "p"].includes(key)) handleAction(key);
     });
 
     function canvasPoint(event) {
@@ -211,7 +222,12 @@
       }
       if (state === "levelComplete") { handleAction("enter"); return; }
       if (state === "gameOver" || state === "win") { startLevel(levelNo); return; }
+      if (state === "paused") {
+        if (pointInRect(x, y, PAUSE_BUTTON) || pointInRect(x, y, OVERLAY_BUTTON)) state = "playing";
+        return;
+      }
       if (state === "playing") {
+        if (pointInRect(x, y, PAUSE_BUTTON)) { state = "paused"; return; }
         const relayButton = relays.find(r => {
           const pos = relayPosition(r);
           return Math.hypot(x - pos.x, y - pos.y) < 70 && y > pos.y - 42 && y < pos.y + 42;
@@ -221,6 +237,7 @@
     });
 
     function update(dt) {
+      if (state === "paused") return;
       elapsed += dt;
       if (state !== "playing") return;
       timeLeft = Math.max(0, timeLeft - dt);
@@ -296,6 +313,16 @@
         for (const c of chars) { ctx.fillText(c, px, y); px += ctx.measureText(c).width + tracking; }
       } else ctx.fillText(str, x, y);
       ctx.restore();
+    }
+    function pointInRect(x, y, rect) {
+      return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+    }
+    function drawActionButton(rect, label, color) {
+      const hovered = pointInRect(pointer.x, pointer.y, rect);
+      roundedRect(rect.x, rect.y, rect.w, rect.h, 7,
+        hovered ? "#174a68" : "#182b44", hovered ? COLORS.cyan : color, 1.5);
+      text(label, rect.x + rect.w / 2, rect.y + rect.h / 2, 10,
+        hovered ? "#d4fffa" : COLORS.cream, "center", 700, 0.8);
     }
     function line(x1, y1, x2, y2, color, width = 1, alpha = 1) {
       ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width;
@@ -393,7 +420,7 @@
       ctx.fillStyle = "#17334a"; ctx.beginPath(); ctx.arc(0, 0, 4, 0, TAU); ctx.fill();
       ctx.fillStyle = "#edf5ff"; ctx.beginPath(); ctx.arc(-3, -4, 2, 0, TAU); ctx.fill();
       ctx.restore();
-      if (!token.stable && state === "playing") {
+      if (!token.stable && (state === "playing" || state === "paused")) {
         const bx = token.direction > 0 ? 103 : 899;
         roundedRect(bx, p.y - 7, 98, 8, 4, "#0b1725", "#53667d");
         roundedRect(bx + 2, p.y - 5, 94 * (1 - token.progress), 4, 2,
@@ -402,7 +429,7 @@
     }
     function drawRelay(relay) {
       const p = relayPosition(relay);
-      const active = nextRelay() === relay && state === "playing";
+      const active = nextRelay() === relay && (state === "playing" || state === "paused");
       const hovered = state === "playing" && Math.hypot(pointer.x - p.x, pointer.y - p.y) < 52;
       const angle = relayAngle(relay.index);
       const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.5);
@@ -433,7 +460,8 @@
       const { x, y } = layout.center, r = layout.radius;
       const phase = beatPhase();
       const pulse = Math.max(0, 1 - (phase < 0.5 ? phase : 1 - phase) * 2);
-      const spike = state === "playing" && gameTime % level.spikeEvery < level.spikeLength;
+      const spike = (state === "playing" || state === "paused") &&
+        gameTime % level.spikeEvery < level.spikeLength;
       const torque = spike ? Math.sin((gameTime % level.spikeEvery) / level.spikeLength * Math.PI) : 0;
       ctx.save();
       ctx.translate(x, y);
@@ -546,8 +574,15 @@
       }
     }
     function drawBottom() {
-      text(`SPACE / CLICK: NEXT     ·     1–3: RELAY     ·     R: RESTART     ·     M: SOUND ${muted ? "OFF" : "ON"}`,
-        550, 675, 10, COLORS.muted, "center", 600, 0.8);
+      const controls = state === "paused"
+        ? `SPACE / ENTER / P: RESUME     ·     R: RESTART     ·     M: SOUND ${muted ? "OFF" : "ON"}`
+        : state === "gameOver"
+          ? `CLICK: PLAY AGAIN     ·     R: RESTART     ·     M: SOUND ${muted ? "OFF" : "ON"}`
+          : `SPACE / CLICK: NEXT     ·     1–3: RELAY     ·     P: PAUSE     ·     R: RESTART     ·     M: SOUND ${muted ? "OFF" : "ON"}`;
+      text(controls, 550, 675, 10, COLORS.muted, "center", 600, 0.8);
+      if (state === "playing" || state === "paused") {
+        drawActionButton(PAUSE_BUTTON, state === "paused" ? "RESUME" : "PAUSE", COLORS.cyan);
+      }
       if (feedbackTime > 0) {
         const alpha = Math.min(1, feedbackTime * 2);
         ctx.save(); ctx.globalAlpha = alpha;
@@ -582,8 +617,8 @@
       text("DYNAMO CHRONOGRAPH", 550, 205, 31, COLORS.cream, "center", 800, 2.4);
       text("Sync the relays. Keep every token on the catwalk.", 550, 254, 12, COLORS.muted, "center", 500, 0.2);
       line(325, 293, 775, 293, COLORS.brass, 1, 0.55);
-      drawLevelCard(1, 214, "THE STARTER SHAFT", "2 RELAYS  ·  1 TOKEN  ·  15 SEC", "PLAY LEVEL 1");
-      drawLevelCard(2, 574, "CROSSWIND GALLERY", "3 RELAYS  ·  2 TOKENS  ·  25 SEC", "PLAY LEVEL 2");
+      drawLevelCard(1, 214, "THE STARTER SHAFT", "2 RELAYS  ·  1 TOKEN  ·  15 SEC", "START LEVEL 1");
+      drawLevelCard(2, 574, "CROSSWIND GALLERY", "3 RELAYS  ·  2 TOKENS  ·  25 SEC", "START LEVEL 2");
       text("CLICK A LEVEL  ·  1 / 2 SELECT  ·  M SOUND", 550, 566, 10, COLORS.muted, "center", 600, 0.8);
     }
     function drawLevelCard(number, x, title, detail, action) {
@@ -609,8 +644,10 @@
       if (state === "levelComplete") {
         text(`${relays.length} / ${relays.length} RELAYS SYNCHRONIZED`, 550, 396, 10, COLORS.cyan, "center", 700, 1);
         text(button, 550, 442, 10, COLORS.brassLight, "center", 700, 1);
-      } else {
-        text(button, 550, 442, 10, COLORS.brassLight, "center", 700, 1);
+      } else if (state === "gameOver") {
+        drawActionButton(OVERLAY_BUTTON, "PLAY AGAIN", color);
+      } else if (state === "paused") {
+        drawActionButton(OVERLAY_BUTTON, "RESUME", color);
       }
     }
     function render() {
@@ -630,7 +667,9 @@
           overlay(gameOverReason === "TIME EXPIRED" ? "TIME'S UP" : "GAME OVER",
             gameOverReason === "TIME EXPIRED" ? "The countdown ended before all relays synchronized." :
               "A token slipped from the unguarded catwalk into the turbine pit.",
-            "PRESS R / CLICK / SPACE TO RETRY THIS LEVEL", COLORS.red);
+            "PLAY AGAIN", COLORS.red);
+        } else if (state === "paused") {
+          overlay("PAUSED", "The timer and hazards are stopped.", "RESUME", COLORS.cyan);
         }
       }
     }
